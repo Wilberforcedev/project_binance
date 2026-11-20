@@ -33,10 +33,17 @@ def get_balance_ticker(ticker) -> float:
     return balance_free
 
 
-def send_message(message) -> str:
-    """ Уведомления в Telegram 
-    """
-    return requests.get(
-        f'https://api.telegram.org/bot{TELETOKEN}/sendMessage', 
-        params=dict(chat_id=CHAT_ID, text=message)
-    )
+def send_message(message) -> bool:
+    """Send a Telegram notification without interrupting completed trading work."""
+    try:
+        response = requests.post(
+            f'https://api.telegram.org/bot{TELETOKEN}/sendMessage',
+            json={'chat_id': CHAT_ID, 'text': message},
+            timeout=(3.05, 10),
+        )
+        response.raise_for_status()
+    except requests.RequestException as error:
+        # Do not expose the bot token or message contents in logs.
+        print(f'Telegram notification failed: {error.__class__.__name__}')
+        return False
+    return True
