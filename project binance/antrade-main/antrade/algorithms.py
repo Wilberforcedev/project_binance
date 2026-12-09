@@ -1,19 +1,36 @@
+import threading
 import time
 from antrade.core import BinanceAPI
 
 online = True
 closed = False
+_session_lock = threading.Lock()
+_session_active = False
 
 
 def bot_on():
-    global online, closed
-    online = True
-    closed = False
+    """Start one trading session; reject a second concurrent session."""
+    global online, closed, _session_active
+    with _session_lock:
+        if _session_active:
+            raise RuntimeError('A trading session is already active')
+        _session_active = True
+        online = True
+        closed = False
 
 
 def bot_off():
     global online
     online = False
+
+
+def bot_finished():
+    """Release the session guard after its worker thread exits."""
+    global online, closed, _session_active
+    with _session_lock:
+        online = False
+        closed = False
+        _session_active = False
 
 
 def bot_closed():

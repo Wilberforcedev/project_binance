@@ -7,8 +7,8 @@ from aiogram.dispatcher.filters import Text
 from aiogram.types import ReplyKeyboardRemove
 from aiogram.dispatcher.filters.state import StatesGroup, State
 
-from antrade.algorithms import bot_closed, bot_off, bot_on, ManualTrading, SMA, WoodieCCI
-from antrade.utils import symbol_list, get_balance_ticker
+from antrade.algorithms import bot_closed, bot_off, bot_on, bot_finished, ManualTrading, SMA, WoodieCCI
+from antrade.utils import symbol_list, get_balance_ticker, send_message
 from telegram.config_telegram import bot, CHAT_ID
 from telegram.templates import (
     STATE_ALGO, STATE_SYMBOL, STATE_INTERVAL, STATE_QNTY, STATE_QNTY_MAX_VALUE_ERROR,
@@ -184,7 +184,17 @@ async def start_callback(callback: types.CallbackQuery, state: FSMContext):
                 bot_on()
 
                 def work():
-                    state_data.main()
+                    try:
+                        state_data.main()
+                    except Exception as error:
+                        bot_off()
+                        print(f'Trading worker stopped: {error.__class__.__name__}')
+                        send_message(
+                            f'{algorithm} trading session stopped because of an unexpected error. '
+                            'Check the application logs before restarting.'
+                        )
+                    finally:
+                        bot_finished()
 
                 thread_work = threading.Thread(target=work, daemon=True)
                 thread_work.start()
